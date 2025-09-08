@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Infix to Postfix Conversion</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Title Section */
+    #title {
+      padding: 60px;
+      background: linear-gradient(90deg, #0d47a1, #1976d2);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    #title h1 {
+      font-size: 32px;
+      margin-bottom: 15px;
+    }
+
+    #title h3, #title p {
+      margin: 10px 0;
+    }
+
+    /* Zones */
+    .zone {
+      margin: 20px auto;
+      padding: 15px;
+      background: #ffffff;
+      border: 2px solid #1976d2;
+      border-radius: 12px;
+      min-height: 80px;
+      width: 80%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease-in-out;
+    }
+
+    .zone:hover {
+      transform: scale(1.02);
+    }
+
+    .zone h3 {
+      margin-bottom: 10px;
+      color: #0d47a1;
+    }
+
+    #belt, #stack, #queue {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      min-height: 40px;
+      flex-wrap: wrap;
+    }
+
+    /* Token styling */
+    .token {
+      padding: 12px 18px;
+      background: linear-gradient(135deg, #29b6f6, #4dd0e1);
+      color: #fff;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 18px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+      transition: transform 0.3s ease, background 0.3s ease;
+    }
+
+    .token:hover {
+      transform: translateY(-5px);
+      background: linear-gradient(135deg, #0288d1, #26c6da);
+    }
+
+    /* Buttons */
+    button {
+      margin: 10px;
+      padding: 12px 25px;
+      border: none;
+      border-radius: 25px;
+      background: linear-gradient(135deg, #1976d2, #42a5f5);
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #0d47a1, #1976d2);
+      transform: scale(1.05);
+    }
+
+    /* Caption */
+    #caption {
+      font-style: italic;
+      margin-top: 20px;
+      font-size: 18px;
+      color: #d32f2f;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <!-- Title Page -->
+  <section id="title">
+    <h1>Infix to Postfix Conversion (Shunting Yard - Lite)</h1>
+    <h3>Department Of Computer Engineering <br>Academic Year 2025 - 26 <br> Data Structure Unit - 3 Activity</h3>
+    <p>Name: Srushti Thigale <br> Roll No: 2157 <br> Class - SE A </p>
+    <button onclick="startApp()">Start</button>
+  </section>
+
+  <!-- ✅ Voiceover Explanation Section (Blue Theme) -->
+  <section id="voiceover" style="
+    margin: 30px auto;
+    padding: 20px;
+    background: #ffffff;
+    border: 2px solid #1976d2;
+    border-radius: 12px;
+    width: 80%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    text-align: center;
+  ">
+    <h3 style="color: #0d47a1;">🎧 Topic Voiceover Explanation</h3>
+    <audio controls style="width: 100%; max-width: 600px; margin-top: 10px;">
+      <source src="_infix_to_postfix_explained.mpeg" type="audio/mpeg">
+      Your browser does not support the audio element.
+    </audio>
+  </section>
+
+  <!-- Main Animation Area -->
+  <section id="app" style="display:none;">
+    <div>
+      <label>Enter Expression:</label>
+      <input type="text" id="expression" value="A+B*C" />
+      <button onclick="initialize()">Convert</button>
+    </div>
+
+    <div class="zone">
+      <h3>Input Tokens (Belt)</h3>
+      <div id="belt"></div>
+    </div>
+
+    <div class="zone">
+      <h3>Operator Stack</h3>
+      <div id="stack"></div>
+    </div>
+
+    <div class="zone">
+      <h3>Output Queue</h3>
+      <div id="queue"></div>
+    </div>
+
+    <div>
+      <button onclick="step()">Step</button>
+      <button onclick="autoPlay()">Auto Play</button>
+      <button onclick="reset()">Reset</button>
+    </div>
+
+    <p id="caption"></p>
+  </section>
+
+  <script>
+    let tokens = [];
+    let output = [];
+    let stack = [];
+    let currentIndex = 0;
+    let autoInterval;
+
+    function startApp() {
+      document.getElementById("title").style.display = "none";
+      document.getElementById("app").style.display = "block";
+    }
+
+    function initialize() {
+      let expr = document.getElementById("expression").value;
+      tokens = expr.split("");
+      output = [];
+      stack = [];
+      currentIndex = 0;
+      render();
+      document.getElementById("caption").innerText = "Expression loaded: " + expr;
+    }
+
+    function render() {
+      document.getElementById("belt").innerHTML = tokens.slice(currentIndex).map(t => `<div class='token'>${t}</div>`).join("");
+      document.getElementById("stack").innerHTML = stack.map(t => `<div class='token'>${t}</div>`).join("");
+      document.getElementById("queue").innerHTML = output.map(t => `<div class='token'>${t}</div>`).join("");
+    }
+
+    function precedence(op) {
+      if (op === "+" || op === "-") return 1;
+      if (op === "*" || op === "/") return 2;
+      return 0;
+    }
+
+    function step() {
+      if (currentIndex >= tokens.length) {
+        document.getElementById("caption").innerText = "All tokens processed. Moving remaining operators to output.";
+        while (stack.length) output.push(stack.pop());
+        render();
+        return;
+      }
+
+      let token = tokens[currentIndex];
+      if (/[A-Za-z0-9]/.test(token)) {
+        output.push(token);
+        document.getElementById("caption").innerText = `Operand '${token}' added to Output Queue.`;
+      } else {
+        while (stack.length && precedence(stack[stack.length-1]) >= precedence(token)) {
+          output.push(stack.pop());
+        }
+        stack.push(token);
+        document.getElementById("caption").innerText = `Operator '${token}' pushed to Stack.`;
+      }
+      currentIndex++;
+      render();
+    }
+
+    function autoPlay() {
+      autoInterval = setInterval(() => {
+        if (currentIndex >= tokens.length) {
+          clearInterval(autoInterval);
+          while (stack.length) output.push(stack.pop());
+          render();
+          document.getElementById("caption").innerText = "Auto Play finished. Conversion complete.";
+        } else {
+          step();
+        }
+      }, 1000);
+    }
+
+    function reset() {
+      tokens = [];
+      output = [];
+      stack = [];
+      currentIndex = 0;
+      render();
+      document.getElementById("caption").innerText = "Reset complete. Enter new expression.";
+    }
+  </script>
+</body>
+</html>
+
